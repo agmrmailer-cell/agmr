@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase-admin'
 import { isHtml } from '@/lib/rich-text'
 import { sanitizeRichText } from '@/lib/rich-text-sanitize'
+import { checkMembersCode } from '@/lib/members-code'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -12,28 +13,11 @@ function isCurrent(link) {
   return true
 }
 
-// Mot de passe adhérents : défini dans l'admin (table privée site_settings),
-// sinon repli sur la variable d'environnement ADHERENTS_ACCESS_CODE.
-async function getExpectedCode(supabase) {
-  const { data } = await supabase.from('site_settings').select('value').eq('key', 'members_password').maybeSingle()
-  return data?.value?.trim() || process.env.ADHERENTS_ACCESS_CODE || null
-}
-
 export async function POST(request) {
   const body = await request.json().catch(() => ({}))
   const supabase = createAdminClient()
-  const expectedCode = await getExpectedCode(supabase)
-
-  if (!expectedCode) {
-    return Response.json(
-      { ok: false, error: "Le mot de passe adhérents n'est pas encore défini (Réglages → Mot de passe adhérents)." },
-      { status: 500 }
-    )
-  }
-
-  if (typeof body.code !== 'string' || body.code.trim() !== expectedCode) {
-    return Response.json({ ok: false, error: 'Mot de passe incorrect' }, { status: 401 })
-  }
+  const denied = await checkMembersCode(supabase, body.code)
+  if (denied) return denied
 
   // Zones protégées par le mot de passe adhérents
   //  - espace-adherents : liens marqués « réservés aux adhérents »

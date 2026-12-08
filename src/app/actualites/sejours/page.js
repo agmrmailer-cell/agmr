@@ -8,7 +8,7 @@ import PageHeader from '@/components/shell/PageHeader'
 import Editable from '@/components/editable/Editable'
 import { textSrc, rowSrc } from '@/lib/editable-src'
 import ImageEditButton from '@/components/editable/ImageEditButton'
-import { sejourCta } from '@/lib/sejour-cta'
+import { SejourCta, SejourDocs } from '@/components/sejours/SejourActions'
 
 export const metadata = { title: 'Séjours & Sorties — AGMR' }
 
@@ -16,15 +16,6 @@ const IMG_STYLES = {
   a: "linear-gradient(135deg, #c4956a 0%, #8b5e3c 100%)",
   b: "linear-gradient(135deg, #6aadbc 0%, #3a7d8c 100%)",
   c: "linear-gradient(135deg, #c4a96a 0%, #8b7040 100%)",
-}
-
-// Bouton d'action d'un séjour / d'une sortie (destination réglée dans le back-office)
-function CtaButton({ item, className = 'btn btn-primary btn-sm' }) {
-  const cta = sejourCta(item)
-  if (!cta) return null
-  return cta.external
-    ? <a className={className} href={cta.href} target="_blank" rel="noopener noreferrer">{cta.label}</a>
-    : <Link className={className} href={cta.href}>{cta.label}</Link>
 }
 
 export default async function SejoursPage() {
@@ -63,11 +54,12 @@ export default async function SejoursPage() {
                       <Editable plain src={rowSrc('sejours', s.id, 'dates')} value={s.dates}/>
                     </div>
                     <Editable src={rowSrc('sejours', s.id, 'description')} value={s.description} style={{ color: "var(--ink-soft)", fontSize: "0.94rem", margin: 0 }}/>
+                    <SejourDocs id={s.id} documents={s.documents} membersDocs={s.membersDocs}/>
                   </div>
                   <div className="sejour-page-status">
                     {s.statut === "ouvert" && <>
                       <span className="badge badge-ok" style={{ fontSize: "0.68rem", letterSpacing: "0.1em" }}>Inscriptions ouvertes</span>
-                      <CtaButton item={s}/>
+                      <SejourCta id={s.id} cta={s.cta}/>
                     </>}
                     {s.statut === "complet" && <span className="badge badge-full">Complet</span>}
                     {s.statut === "passe" && <span className="badge" style={{ background: "var(--bg-deep)", color: "var(--ink-mute)" }}>Terminé</span>}
@@ -87,12 +79,15 @@ export default async function SejoursPage() {
                   {sorties.map(s => (
                     <tr key={s.id}>
                       <td style={{ whiteSpace: "nowrap" }}><Editable plain src={rowSrc('sejours', s.id, 'dates')} value={s.dates}/></td>
-                      <td><Editable plain src={rowSrc('sejours', s.id, 'titre')} value={s.titre}/></td>
+                      <td>
+                        <Editable plain src={rowSrc('sejours', s.id, 'titre')} value={s.titre}/>
+                        <SejourDocs id={s.id} documents={s.documents} membersDocs={s.membersDocs}/>
+                      </td>
                       <td>{s.transport}</td>
                       <td style={{ textAlign: "right" }}>
                         {s.statut === "complet"
                           ? <span className="badge badge-full">Complet</span>
-                          : <CtaButton item={s}/>}
+                          : <SejourCta id={s.id} cta={s.cta}/>}
                       </td>
                     </tr>
                   ))}

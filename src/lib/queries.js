@@ -2,6 +2,8 @@ import { supabase } from './supabase'
 import { mergeSiteTexts } from './site-texts'
 import { isHtml } from './rich-text'
 import { sanitizeRichText } from './rich-text-sanitize'
+import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import { publicActions } from './sejour-cta'
 
 // HTML issu de l'éditeur WYSIWYG nettoyé côté serveur (les composants client l'affichent tel quel)
 const safeRich = value => (isHtml(value) ? sanitizeRichText(value) : value)
@@ -65,8 +67,17 @@ export async function getExternalLinks(zone) {
   return (data ?? []).filter(linkIsInDisplayWindow).map(link => ({ ...link, description: safeRich(link.description) }))
 }
 
+// Séjours & sorties : lus côté serveur avec la clé de service, car l'adresse du bouton et
+// les documents réservés ne sont pas lisibles publiquement (voir sejours_adherents_documents.sql).
+// Seule la partie publique est transmise à la page.
 export async function getSejours() {
-  const { data, error } = await supabase
+  const client = process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { autoRefreshToken: false, persistSession: false },
+        global: { fetch: (url, options = {}) => fetch(url, { ...options, cache: 'no-store' }) },
+      })
+    : supabase
+  const { data, error } = await client
     .from('sejours')
     .select('*')
     .order('created_at')
@@ -81,9 +92,7 @@ export async function getSejours() {
     img: s.img,
     image_url: s.image_url ?? null,
     type: s.type === 'sortie' ? 'sortie' : 'sejour',
-    cta_mode: s.cta_mode ?? 'inscriptions',
-    cta_url: s.cta_url ?? null,
-    cta_label: s.cta_label ?? null,
+    ...publicActions(s),
   }))
 }
 

@@ -31,3 +31,24 @@ export function sejourCta(s) {
   }
   return { href: '/inscriptions', label, external: false }
 }
+
+// Documents joints à un séjour : [{ titre, url, members_only }] — seuls les éléments complets sont gardés
+export function cleanDocuments(docs) {
+  if (!Array.isArray(docs)) return []
+  return docs
+    .map(d => ({ titre: String(d?.titre ?? '').trim(), url: String(d?.url ?? '').trim(), members_only: !!d?.members_only }))
+    .filter(d => d.titre && isValidCtaUrl(d.url) && !d.url.startsWith('mailto:') && !d.url.startsWith('tel:'))
+}
+
+// Ce que les visiteurs reçoivent : le bouton sans son adresse s'il est réservé aux adhérents,
+// et seulement les documents publics (les autres ne sont comptés que pour afficher « n documents réservés »).
+export function publicActions(row) {
+  const cta = sejourCta(row)
+  const membersOnly = row?.cta_members_only !== false
+  const docs = cleanDocuments(row?.documents)
+  return {
+    cta: cta && (membersOnly ? { label: cta.label, membersOnly: true } : { ...cta, membersOnly: false }),
+    documents: docs.filter(d => !d.members_only).map(({ titre, url }) => ({ titre, url })),
+    membersDocs: docs.filter(d => d.members_only).length,
+  }
+}

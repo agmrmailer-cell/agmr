@@ -22,3 +22,19 @@ export async function fetchMembersLinks(code, zone) {
   if (!res.ok || json.ok === false) throw new Error(json.error ?? 'Accès impossible')
   return json.links ?? []
 }
+
+// Partie réservée d'un séjour / d'une sortie (adresse du bouton, documents réservés)
+export async function fetchSejourAccess(code, id) {
+  const res = await fetch('/api/sejours/acces', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, id }),
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok || json.ok === false) {
+    const err = new Error(json.error ?? 'Accès impossible')
+    err.status = res.status
+    throw err
+  }
+  return json
+}

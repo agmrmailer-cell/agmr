@@ -2196,3 +2196,19 @@ body.show-recaptcha .grecaptcha-badge { visibility: visible !important; opacity:
 .image-edit button:hover:not(:disabled) { background: #e0703f; }
 .image-edit button:disabled { opacity: .6; cursor: default; }
 .sejour-page-img { position: relative; }
+
+/* Séjours & sorties : documents joints et bouton réservé aux adhérents */
+.sejour-docs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 0.86rem; }
+.sejour-docs a { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); text-decoration: none; }
+.sejour-docs a:hover { text-decoration: underline; }
+.sejour-docs a.is-members { color: var(--ink-soft); }
+.sejour-docs-locked {
+  display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none;
+  color: var(--ink-mute); font: inherit; cursor: pointer; text-decoration: underline dotted;
+}
+.sejour-docs-locked:hover { color: var(--ink); }
+.tbl .sejour-docs { margin-top: 4px; font-size: 0.8rem; }
+.sejour-cta-locked { display: inline-flex; align-items: center; gap: 6px; }
+.sejour-cta-note { font-size: 0.72rem; color: var(--ink-mute); }
+.tbl .sejour-cta-note { display: block; margin-top: 4px; }
+.members-dialog { max-width: 420px; padding: 26px 28px; }

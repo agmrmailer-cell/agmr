@@ -2,13 +2,14 @@
 import { useState, useEffect } from 'react'
 import Icon from '@/components/ui/Icon'
 import ImageUpload from '@/components/ui/ImageUpload'
+import PdfUpload from '@/components/ui/PdfUpload'
 import { createClient } from '@/lib/supabase-client'
 import { logActivity } from '@/lib/activity'
 import HelpTip from '@/components/ui/HelpTip'
 import RichTextEditor from '@/components/admin/RichTextEditor'
 import { richTextToPlain } from '@/lib/rich-text'
 import { frenchError } from '@/lib/errors'
-import { CTA_MODES, DEFAULT_CTA_LABEL, isValidCtaUrl } from '@/lib/sejour-cta'
+import { CTA_MODES, DEFAULT_CTA_LABEL, isValidCtaUrl, cleanDocuments } from '@/lib/sejour-cta'
 
 const IMG_OPTIONS = {
   a: 'linear-gradient(135deg, #c4956a 0%, #8b5e3c 100%)',
@@ -59,6 +60,8 @@ export default function AdminSejoursSection() {
       cta_mode:    f.cta_mode || 'inscriptions',
       cta_url:     f.cta_mode === 'url' ? (f.cta_url || '').trim() : null,
       cta_label:   (f.cta_label || '').trim() || null,
+      cta_members_only: f.cta_members_only !== false,
+      documents:   cleanDocuments(f.documents),
       titre:       f.titre,
       dates:       f.dates,
       transport:   f.transport || null,
@@ -72,8 +75,8 @@ export default function AdminSejoursSection() {
       : await supabase.from('sejours').insert(payload)
     if (error) {
       // Colonnes absentes : le fichier SQL n'a pas encore été exécuté
-      if (error.code === 'PGRST204' || /could not find the '(type|cta_\w+)' column/i.test(error.message ?? ''))
-        return "Le réglage du bouton n'est pas encore activé : exécutez le fichier supabase/sejours_bouton_sorties.sql dans Supabase (SQL Editor → Run)."
+      if (error.code === 'PGRST204' || /could not find the '(type|cta_\w+|documents)' column/i.test(error.message ?? ''))
+        return "Ces réglages ne sont pas encore activés : exécutez le fichier supabase/sejours_adherents_documents.sql dans Supabase (SQL Editor → Run)."
       return frenchError(error)
     }
     await logActivity(supabase, { message: `${kind} ${f.id ? 'modifié' : 'créé'}${isSortie ? 'e' : ''} — ${f.titre}`, section: 'sejours', action: f.id ? 'update' : 'create' })
@@ -97,7 +100,7 @@ export default function AdminSejoursSection() {
     load()
   }
 
-  const blank = { type: 'sejour', titre: '', dates: '', transport: '', statut: 'ouvert', description: '', img: 'a', image_url: null, cta_mode: 'inscriptions', cta_url: '', cta_label: '' }
+  const blank = { type: 'sejour', titre: '', dates: '', transport: '', statut: 'ouvert', description: '', img: 'a', image_url: null, cta_mode: 'inscriptions', cta_url: '', cta_label: '', cta_members_only: true, documents: [] }
   const nbSorties = items.filter(i => i.type === 'sortie').length
 
   if (loading) return <div style={{ padding: 40, color: 'var(--ink-mute)' }}>Chargement…</div>
@@ -149,6 +152,8 @@ export default function AdminSejoursSection() {
               <td>
                 <strong>{s.titre}</strong>
                 {s.type === 'sortie' && <span className="badge" style={{ marginLeft: 8, fontSize: '0.66rem' }}>Sortie</span>}
+                {s.cta_mode !== 'aucun' && s.cta_members_only !== false && <span className="muted" title="Bouton réservé aux adhérents" style={{ marginLeft: 8, fontSize: '0.78rem' }}>🔒 adhérents</span>}
+                {Array.isArray(s.documents) && s.documents.length > 0 && <span className="muted" style={{ marginLeft: 8, fontSize: '0.78rem' }}>· {s.documents.length} document{s.documents.length > 1 ? 's' : ''}</span>}
                 {s.cta_mode === 'aucun' && <span className="muted" style={{ marginLeft: 8, fontSize: '0.78rem' }}>· sans bouton</span>}
                 {s.cta_mode === 'url' && s.cta_url && <div className="muted" style={{ fontSize: '0.78rem', marginTop: 2, maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Bouton → {s.cta_url}</div>}
                 {s.cta_mode === 'contact' && <div className="muted" style={{ fontSize: '0.78rem', marginTop: 2 }}>Bouton → page Contact</div>}
@@ -198,7 +203,19 @@ export default function AdminSejoursSection() {
 }
 
 function SejourForm({ item, onSave, onCancel }) {
-  const [f, setF] = useState({ type: 'sejour', cta_mode: 'inscriptions', cta_url: '', cta_label: '', ...item, cta_url: item.cta_url ?? '', cta_label: item.cta_label ?? '' })
+  const [f, setF] = useState({
+    type: 'sejour', cta_mode: 'inscriptions', ...item,
+    cta_url: item.cta_url ?? '', cta_label: item.cta_label ?? '',
+    cta_members_only: item.cta_members_only !== false,
+    documents: Array.isArray(item.documents) ? item.documents.map(d => ({ titre: d.titre ?? '', url: d.url ?? '', members_only: !!d.members_only })) : [],
+  })
+  const docs = f.documents
+  const setDoc = (i, k, v) => u('documents', docs.map((d, j) => (j === i ? { ...d, [k]: v } : d)))
+  const moveDoc = (i, dir) => {
+    const next = [...docs]
+    ;[next[i], next[i + dir]] = [next[i + dir], next[i]]
+    u('documents', next)
+  }
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
   const u = (k, v) => { setError(null); setF(p => ({ ...p, [k]: v })) }
@@ -207,6 +224,11 @@ function SejourForm({ item, onSave, onCancel }) {
   const submit = async () => {
     if (f.cta_mode === 'url' && !isValidCtaUrl(f.cta_url)) {
       setError('Indiquez une adresse complète, par exemple https://www.helloasso.com/…')
+      return
+    }
+    const incomplete = docs.findIndex(d => (d.titre.trim() || d.url.trim()) && cleanDocuments([d]).length === 0)
+    if (incomplete >= 0) {
+      setError(`Document ${incomplete + 1} : donnez-lui un titre et ajoutez le fichier (ou une adresse https://…).`)
       return
     }
     setSaving(true)
@@ -304,6 +326,49 @@ function SejourForm({ item, onSave, onCancel }) {
             <input value={f.cta_label} onChange={e => u('cta_label', e.target.value)} placeholder={DEFAULT_CTA_LABEL}/>
           </div>
         )}
+        {f.cta_mode !== 'aucun' && (
+          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.9rem', cursor: 'pointer' }}>
+            <input type="checkbox" checked={f.cta_members_only} onChange={e => u('cta_members_only', e.target.checked)} style={{ marginTop: 3 }}/>
+            <span>
+              <strong>Réservé aux adhérents</strong> — le mot de passe adhérents est demandé avant d&apos;ouvrir l&apos;inscription.
+              L&apos;adresse du bouton n&apos;est pas visible des autres visiteurs.
+            </span>
+          </label>
+        )}
+      </div>
+
+      <div style={{ border: '1px solid var(--line)', borderRadius: 'var(--r-md)', padding: '14px 16px', display: 'grid', gap: 12 }}>
+        <div style={{ fontWeight: 600 }}>
+          Documents <HelpTip text="Programme, bulletin d'inscription, liste d'équipement… (PDF). Ils s'affichent sous le séjour. Cochez « Réservé aux adhérents » pour qu'un document ne soit visible qu'après le mot de passe adhérents." position="right" />
+        </div>
+        {docs.length === 0 && <div className="muted" style={{ fontSize: '0.86rem' }}>Aucun document joint.</div>}
+        {docs.map((d, i) => (
+          <div key={i} style={{ display: 'grid', gap: 8, padding: 12, background: 'var(--bg-elev)', borderRadius: 'var(--r-sm)' }}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <div className="field" style={{ margin: 0, flex: 1 }}>
+                <input value={d.titre} onChange={e => setDoc(i, 'titre', e.target.value)} placeholder="Titre (ex : Programme du séjour)" aria-label={`Titre du document ${i + 1}`}/>
+              </div>
+              <button type="button" className="icon-btn" title="Monter" disabled={i === 0} onClick={() => moveDoc(i, -1)}>↑</button>
+              <button type="button" className="icon-btn" title="Descendre" disabled={i === docs.length - 1} onClick={() => moveDoc(i, 1)}>↓</button>
+              <button type="button" className="icon-btn" title="Retirer ce document" onClick={() => u('documents', docs.filter((_, j) => j !== i))}><Icon name="trash" size={14}/></button>
+            </div>
+            <PdfUpload value={d.url || null} onChange={url => setDoc(i, 'url', url ?? '')} folder="sejours"/>
+            {!d.url && (
+              <div className="field" style={{ margin: 0 }}>
+                <input value={d.url} onChange={e => setDoc(i, 'url', e.target.value)} placeholder="ou adresse d'un document en ligne : https://…" aria-label={`Adresse du document ${i + 1}`}/>
+              </div>
+            )}
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.86rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={d.members_only} onChange={e => setDoc(i, 'members_only', e.target.checked)}/>
+              Réservé aux adhérents
+            </label>
+          </div>
+        ))}
+        <div>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => u('documents', [...docs, { titre: '', url: '', members_only: false }])}>
+            <Icon name="plus" size={13}/> Ajouter un document
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, marginTop: 8 }}>
