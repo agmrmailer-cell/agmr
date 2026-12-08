@@ -91,11 +91,13 @@ export default function AdminGuideSection() {
 
         <GuideBlock
           icon={<Icon name="pin" size={18}/>}
-          title="Séjours"
+          title="Séjours & sorties"
           section="Actualités → Séjours & sorties"
           items={[
             ["Créer un séjour", "Renseignez le titre, les dates (texte libre), le transport et une description. Ajoutez une photo ou choisissez une couleur de carte."],
-            ["Statuts", "Ouverte : inscriptions possibles. Complet : le badge rouge s'affiche. Terminé : le séjour est archivé mais reste visible."],
+            ["Sorties à la journée", "Cliquez sur « Nouvelle sortie » : nom, date et transport. Elles s'affichent dans le tableau « Sorties à la journée » ; une sortie « Terminé » n'est plus affichée."],
+            ["Bouton d'inscription", "Dans chaque fiche, choisissez où mène le bouton : la page S'inscrire, la page Contact, une autre adresse (formulaire en ligne, HelloAsso, bulletin PDF…) ou aucun bouton. Vous pouvez aussi changer son texte."],
+            ["Statuts", "Ouverte : inscriptions possibles, le bouton s'affiche. Complet : le badge « Complet » remplace le bouton. Terminé : un séjour reste visible sans bouton, une sortie disparaît."],
             ["Actions rapides", "Les boutons Complet / Rouvrir / Terminer sont disponibles directement sur chaque ligne du tableau."],
           ]}
         />

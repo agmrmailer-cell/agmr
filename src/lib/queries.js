@@ -79,6 +79,11 @@ export async function getSejours() {
     statut: s.statut,
     description: safeRich(s.description),
     img: s.img,
+    image_url: s.image_url ?? null,
+    type: s.type === 'sortie' ? 'sortie' : 'sejour',
+    cta_mode: s.cta_mode ?? 'inscriptions',
+    cta_url: s.cta_url ?? null,
+    cta_label: s.cta_label ?? null,
   }))
 }
 

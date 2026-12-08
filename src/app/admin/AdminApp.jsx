@@ -68,7 +68,7 @@ function getNav(isSuperAdmin) {
       desc: 'Annonces, séjours et message défilant en haut du site.',
       children: [
         { id: 'actu',    label: 'Annonces',          icon: 'file', desc: 'Actualités affichées sur le site' },
-        { id: 'sejours', label: 'Séjours & sorties', icon: 'pin',  desc: 'Séjours, dates, statut, photo' },
+        { id: 'sejours', label: 'Séjours & sorties', icon: 'pin',  desc: 'Séjours, sorties à la journée, bouton d’inscription' },
         { id: 'banner',  label: "Bandeau d'info",    icon: 'info', desc: 'Message défilant en haut de toutes les pages', always: true },
       ] },
     { id: 'galerie', label: 'Photos', icon: 'image' },
