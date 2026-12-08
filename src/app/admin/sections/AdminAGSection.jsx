@@ -19,12 +19,18 @@ function Modal({ title, onClose, children }) {
   )
 }
 
+// Saison sportive (septembre → août), ex. « 2026-2027 » ; offset -1 = précédente, +1 = suivante
+function seasonOf(offset = 0, d = new Date()) {
+  const y = (d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1) + offset
+  return `${y}-${y + 1}`
+}
+const SEASON_RE = /^(\d{4})-(\d{4})$/
+const validSeason = s => { const m = SEASON_RE.exec(s); return !!m && Number(m[2]) === Number(m[1]) + 1 }
+
 export default function AdminAGSection() {
   const [docs, setDocs]       = useState([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(null)   // { id?, saison, titre, url, ordre }
-  const [newSaison, setNewSaison] = useState('')
-  const [showAddSaison, setShowAddSaison] = useState(false)
   const supabase = createClient()
 
   const load = async () => {
@@ -62,14 +68,6 @@ export default function AdminAGSection() {
     load()
   }
 
-  const addSaison = async () => {
-    const s = newSaison.trim()
-    if (!s) return
-    // Add a placeholder doc for this saison so it appears immediately
-    await supabase.from('ag_documents').insert({ saison: s, titre: 'Procès-verbal', url: '#', ordre: 1 })
-    setNewSaison(''); setShowAddSaison(false); load()
-  }
-
   if (loading) return <div style={{ padding: 40, color: "var(--ink-mute)" }}>Chargement...</div>
 
   return (
@@ -80,8 +78,8 @@ export default function AdminAGSection() {
           <p className="muted" style={{ margin: 0 }}>Documents par saison</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
-          <button className="btn btn-ghost btn-sm" onClick={() => setShowAddSaison(true)}>
-            <Icon name="plus" size={14}/> Nouvelle saison <HelpTip text="Crée un nouveau groupe de documents pour une saison sportive. Exemple : '2025-2026'. Une fois la saison créée, vous pourrez y ajouter des documents PDF." position="bottom" />
+          <button className="btn btn-primary btn-sm" onClick={() => setEditing({ saison: seasonOf(0), titre: '', url: '', ordre: (bySaison[seasonOf(0)]?.length ?? 0) + 1 })}>
+            <Icon name="plus" size={14}/> Ajouter un document <HelpTip text="Ajoute un document (PDF) et choisissez sa saison, par exemple 2026-2027. Une nouvelle saison apparaît dès qu'elle contient un document." position="bottom" />
           </button>
           <a className="btn btn-ghost btn-sm" href="/association/assemblee-generale" target="_blank" rel="noopener noreferrer">Voir la page →</a>
         </div>
@@ -89,7 +87,7 @@ export default function AdminAGSection() {
 
       {saisons.length === 0 && (
         <div style={{ padding: 40, color: "var(--ink-mute)", textAlign: "center" }}>
-          Aucun document. Commencez par créer une saison.
+          Aucun document pour l&apos;instant. Cliquez sur « Ajouter un document ».
         </div>
       )}
 
@@ -137,37 +135,47 @@ export default function AdminAGSection() {
         </Modal>
       )}
 
-      {/* Add saison modal */}
-      {showAddSaison && (
-        <Modal title="Nouvelle saison" onClose={() => { setShowAddSaison(false); setNewSaison('') }}>
-          <div className="form">
-            <div className="field">
-              <label>Saison (ex : 2024-2025)</label>
-              <input value={newSaison} onChange={e => setNewSaison(e.target.value)} placeholder="2025-2026" onKeyDown={e => e.key === 'Enter' && addSaison()}/>
-            </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
-              <button className="btn btn-ghost" onClick={() => { setShowAddSaison(false); setNewSaison('') }}>Annuler</button>
-              <button className="btn btn-primary" onClick={addSaison}>Créer</button>
-            </div>
-          </div>
-        </Modal>
-      )}
     </>
   )
 }
 
+const OTHER = '__autre__'
+
 function DocForm({ item, saisons, onSave, onCancel }) {
   const [f, setF] = useState({ id: item.id, saison: item.saison, titre: item.titre ?? '', url: item.url ?? '', ordre: item.ordre ?? 1 })
-  const u = (k, v) => setF(p => ({ ...p, [k]: v }))
+  const [custom, setCustom] = useState(false)
+  const [error, setError] = useState(null)
+  const u = (k, v) => { setError(null); setF(p => ({ ...p, [k]: v })) }
+
+  // Saisons proposées : précédente, en cours, suivante, plus toutes celles qui ont déjà des documents
+  const options = [...new Set([seasonOf(1), seasonOf(0), seasonOf(-1), ...saisons, item.saison].filter(Boolean))]
+    .sort((a, b) => b.localeCompare(a))
+
+  const submit = () => {
+    const saison = f.saison.trim()
+    if (!validSeason(saison)) { setError('Indiquez la saison sous la forme 2026-2027.'); return }
+    if (!f.titre.trim()) { setError('Donnez un titre au document.'); return }
+    if (!f.url || f.url === '#') { setError('Ajoutez le fichier PDF (ou une adresse web).'); return }
+    onSave({ ...f, saison, titre: f.titre.trim() })
+  }
 
   return (
     <div className="form">
       <div className="field">
         <label>Saison</label>
-        <select value={f.saison} onChange={e => u('saison', e.target.value)}>
-          {saisons.map(s => <option key={s} value={s}>{s}</option>)}
-          {!saisons.includes(f.saison) && <option value={f.saison}>{f.saison}</option>}
-        </select>
+        {custom ? (
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input autoFocus value={f.saison} onChange={e => u('saison', e.target.value)} placeholder="2027-2028"/>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setCustom(false); u('saison', seasonOf(0)) }}>Liste</button>
+          </div>
+        ) : (
+          <select value={f.saison} onChange={e => {
+            if (e.target.value === OTHER) { setCustom(true); u('saison', '') } else u('saison', e.target.value)
+          }}>
+            {options.map(s => <option key={s} value={s}>{s}{s === seasonOf(0) ? ' (en cours)' : ''}</option>)}
+            <option value={OTHER}>Autre saison…</option>
+          </select>
+        )}
       </div>
       <div className="field">
         <label>Titre du document</label>
@@ -189,12 +197,13 @@ function DocForm({ item, saisons, onSave, onCancel }) {
         </div>
       )}
       <div className="field">
-        <label>Ordre d'affichage</label>
+        <label>Ordre d&apos;affichage</label>
         <input type="number" value={f.ordre} onChange={e => u('ordre', e.target.value)} min={1}/>
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
         <button className="btn btn-ghost" onClick={onCancel}>Annuler</button>
-        <button className="btn btn-primary" onClick={() => onSave(f)}>Enregistrer</button>
+        {error && <span style={{ marginRight: 'auto', alignSelf: 'center', color: 'var(--red)', fontSize: '0.88rem' }}>{error}</span>}
+        <button className="btn btn-primary" onClick={submit}>Enregistrer</button>
       </div>
     </div>
   )

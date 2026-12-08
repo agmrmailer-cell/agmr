@@ -132,7 +132,7 @@ export default function AdminGuideSection() {
           title="Assemblée Générale"
           section="Association → Assemblée générale"
           items={[
-            ["Saisons", "Les documents sont organisés par saison (ex : 2024-2025). Créez une nouvelle saison avec le bouton dédié."],
+            ["Saisons", "Les documents sont classés par saison. Avec « Ajouter un document », choisissez la saison dans la liste (précédente, en cours, suivante) ou « Autre saison… » pour en saisir une autre."],
             ["Uploader un PDF", "Dans le formulaire d'ajout/édition, cliquez « Uploader un PDF » pour envoyer le fichier directement depuis votre ordinateur. Le fichier est stocké sur Supabase et un lien permanent est généré."],
             ["Ordre d'affichage", "Le champ « Ordre » détermine la position du document dans la liste (1 = en premier)."],
           ]}
