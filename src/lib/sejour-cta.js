@@ -6,7 +6,7 @@
 export const CTA_MODES = [
   { value: 'inscriptions', label: "Page « S'inscrire » du site" },
   { value: 'contact',      label: 'Page Contact du site' },
-  { value: 'url',          label: 'Autre adresse (formulaire, HelloAsso, PDF…)' },
+  { value: 'url',          label: 'Autre adresse (Mon Club, formulaire, PDF…)' },
   { value: 'aucun',        label: 'Pas de bouton' },
 ]
 

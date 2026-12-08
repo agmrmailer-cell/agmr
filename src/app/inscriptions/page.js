@@ -48,14 +48,17 @@ export default async function InscriptionsPage() {
                       <strong><Editable plain src={textSrc('inscriptions', 'cb_titre')} value={t.cb_titre}/></strong>
                       <Editable src={textSrc('inscriptions', 'cb_texte')} value={t.cb_texte} style={{ margin: "4px 0 0", fontSize: "0.92rem", color: "var(--ink-soft)" }}/>
                     </div>
-                    <a
-                      href={paymentLinks[0]?.url ?? 'https://www.helloasso.com/associations/association-gym-marche-rambouillet/adhesions/'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-green btn-sm"
-                    >
-                      {paymentLinks[0]?.title ?? 'HelloAsso'} →
-                    </a>
+                    {/* Lien d'inscription en ligne (Mon Club) : 1er lien « Inscriptions » de Liens & documents */}
+                    {paymentLinks[0]?.url && (
+                      <a
+                        href={paymentLinks[0].url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-green btn-sm"
+                      >
+                        {paymentLinks[0].title || 'Mon Club'} →
+                      </a>
+                    )}
                   </div>
                   <ExternalLinksPanel links={paymentLinks.slice(1)} title={<Editable plain src={textSrc('inscriptions', 'autres_titre')} value={t.autres_titre}/>} compact/>
                   <div style={{ padding: "18px 20px", background: "var(--bg-elev)", borderRadius: "var(--r-md)" }}>

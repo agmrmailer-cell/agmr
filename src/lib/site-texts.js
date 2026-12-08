@@ -99,7 +99,7 @@ export const SITE_TEXT_PAGES = [
       { key: 'gym_texte',       label: 'Carte Gym — texte',          type: 'rich', default: '<p>Gym douce ou dynamique, Yoga, Qi Gong, Pilates. Une seule adhésion pour gym et/ou marche.</p>' },
       { key: 'etape2_titre',    label: 'Étape 2 — titre',            type: 'text', default: "Étape 2 — Méthodes d'inscription" },
       { key: 'cb_titre',        label: 'Carte bancaire — titre',     type: 'text', default: 'Par carte bancaire (recommandé)' },
-      { key: 'cb_texte',        label: 'Carte bancaire — texte',     type: 'rich', default: '<p>Via HelloAsso — sécurisé, immédiat, sans frais</p>' },
+      { key: 'cb_texte',        label: 'Carte bancaire — texte',     type: 'rich', default: '<p>Via Mon Club — inscription et paiement en ligne sécurisés</p>' },
       { key: 'autres_titre',    label: "Autres liens — titre",       type: 'text', default: "Autres liens d'inscription" },
       { key: 'virement_titre',  label: 'Virement/chèque — titre',    type: 'text', default: 'Par virement ou chèque' },
       { key: 'virement_texte',  label: 'Virement/chèque — texte',    type: 'rich', default: '<p>Via formulaire en ligne — IBAN et coordonnées dans le formulaire.</p>' },

@@ -93,7 +93,7 @@ function LinkForm({ item, onSave, onCancel, saving }) {
     <div className="form">
       <div className="row-2">
         <div className="field">
-          <label>Titre <HelpTip text="Nom affiche sur le site. Exemple : Planning rando du jeudi, Paiement HelloAsso, Album photos AG." /></label>
+          <label>Titre <HelpTip text="Nom affiche sur le site. Exemple : Planning rando du jeudi, Inscription Mon Club, Album photos AG." /></label>
           <input value={f.title} onChange={e => u('title', e.target.value)} autoFocus/>
         </div>
         <div className="field">
@@ -260,7 +260,7 @@ export default function AdminLinksSection() {
     <>
       <div className="admin-head">
         <div>
-          <h1>Liens & documents <HelpTip text="Tous les liens affichés sur le site : plannings (Google Docs, Sheets), paiement HelloAsso, albums, vidéos, documents et liens réservés aux adhérents. Cochez où chaque lien doit apparaître." position="right" /></h1>
+          <h1>Liens & documents <HelpTip text="Tous les liens affichés sur le site : plannings (Google Docs, Sheets), inscription Mon Club, albums, vidéos, documents et liens réservés aux adhérents. Cochez où chaque lien doit apparaître." position="right" /></h1>
           <p className="muted" style={{ margin: 0 }}>{links.length} lien{links.length > 1 ? 's' : ''} · choisissez où chacun apparaît</p>
         </div>
         <button className="btn btn-primary" onClick={() => setEditing(BLANK)}>

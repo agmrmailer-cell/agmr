@@ -750,7 +750,7 @@ create policy "agmr_files_admin_delete" on storage.objects for delete
 --
 --   type      : 'sejour' (séjour de plusieurs jours, en carte) ou 'sortie' (sortie à la journée, en tableau)
 --   cta_mode  : où mène le bouton — 'inscriptions' (défaut), 'contact', 'url' ou 'aucun'
---   cta_url   : l'adresse quand cta_mode = 'url' (formulaire en ligne, HelloAsso, PDF…)
+--   cta_url   : l'adresse quand cta_mode = 'url' (Mon Club, formulaire en ligne, PDF…)
 --   cta_label : le texte du bouton (vide = « S'inscrire »)
 -- ============================================================
 

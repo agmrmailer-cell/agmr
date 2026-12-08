@@ -223,7 +223,7 @@ function SejourForm({ item, onSave, onCancel }) {
 
   const submit = async () => {
     if (f.cta_mode === 'url' && !isValidCtaUrl(f.cta_url)) {
-      setError('Indiquez une adresse complète, par exemple https://www.helloasso.com/…')
+      setError('Indiquez une adresse complète, commençant par https://')
       return
     }
     const incomplete = docs.findIndex(d => (d.titre.trim() || d.url.trim()) && cleanDocuments([d]).length === 0)
@@ -305,7 +305,7 @@ function SejourForm({ item, onSave, onCancel }) {
 
       <div style={{ border: '1px solid var(--line)', borderRadius: 'var(--r-md)', padding: '14px 16px', display: 'grid', gap: 12 }}>
         <div style={{ fontWeight: 600 }}>
-          Bouton d&apos;inscription <HelpTip text="Le bouton affiché quand les inscriptions sont ouvertes. Choisissez où il mène : la page S'inscrire du site, la page Contact, ou n'importe quelle adresse (formulaire en ligne, HelloAsso, bulletin PDF…)." position="right" />
+          Bouton d&apos;inscription <HelpTip text="Le bouton affiché quand les inscriptions sont ouvertes. Choisissez où il mène : la page S'inscrire du site, la page Contact, ou n'importe quelle adresse (Mon Club, formulaire en ligne, bulletin PDF…)." position="right" />
         </div>
         <div className="field" style={{ margin: 0 }}>
           <label>Le bouton mène vers</label>
@@ -316,7 +316,7 @@ function SejourForm({ item, onSave, onCancel }) {
         {f.cta_mode === 'url' && (
           <div className="field" style={{ margin: 0 }}>
             <label>Adresse</label>
-            <input value={f.cta_url} onChange={e => u('cta_url', e.target.value)} placeholder="https://www.helloasso.com/associations/…"/>
+            <input value={f.cta_url} onChange={e => u('cta_url', e.target.value)} placeholder="https://… (adresse Mon Club, formulaire en ligne…)"/>
             <span className="muted" style={{ fontSize: '0.8rem' }}>Les adresses externes s&apos;ouvrent dans un nouvel onglet.</span>
           </div>
         )}
