@@ -6,6 +6,7 @@ import Icon from '@/components/ui/Icon'
 import { createClient } from '@/lib/supabase-client'
 import PhotoUpload from '@/components/admin/PhotoUpload'
 import HelpTip from '@/components/ui/HelpTip'
+import { moveBy, newOrders, saveOrders } from '@/lib/reorder'
 
 function Modal({ title, onClose, children }) {
   return (
@@ -75,6 +76,17 @@ export default function AdminComiteSection() {
     await supabase.from('gym_animateurs').update({ visible: !current }).eq('id', id)
     load()
   }
+  // Monter / descendre une fiche dans son groupe (même ordre que sur la page publique)
+  const move = async (table, list, idx, dir) => {
+    const next = moveBy(list, idx, dir)
+    if (!next) return
+    try {
+      await saveOrders(supabase, table, newOrders(next))
+    } catch (e) {
+      alert(`Impossible de changer l'ordre : ${e.message}`)
+    }
+    load()
+  }
   const deleteAnim = async (id) => {
     if (!confirm('Supprimer cet animateur ?')) return
     await supabase.from('gym_animateurs').delete().eq('id', id)
@@ -82,6 +94,13 @@ export default function AdminComiteSection() {
   }
 
   if (loading) return <div style={{ padding: 40, color: "var(--ink-mute)" }}>Chargement...</div>
+
+  // Comité regroupé comme sur la page publique
+  const bureauGroups = (() => {
+    const groups = {}
+    for (const b of bureau) (groups[normalizeGroupe(b.groupe)] ??= []).push(b)
+    return GROUPES_COMITE.filter(g => groups[g]).concat(Object.keys(groups).filter(g => !GROUPES_COMITE.includes(g))).map(g => [g, groups[g]])
+  })()
 
   const tabs = [
     ['bureau',    `Comité (${bureau.length})`],
@@ -117,8 +136,12 @@ export default function AdminComiteSection() {
               <Icon name="plus" size={14}/> Ajouter un membre <HelpTip text="Ajoute une personne au comité directeur. Renseignez son nom, son rôle (ex : Président, Trésorière) et son groupe (Comité exécutif, Membres du comité…). La photo est optionnelle." position="bottom" />
             </button>
           </div>
+          {bureau.length === 0 && <div className="muted" style={{ fontSize: "0.88rem", padding: "6px 0" }}>Aucun membre pour l&apos;instant.</div>}
+          {bureauGroups.map(([groupe, list]) => (
+          <div key={groupe} style={{ marginBottom: 24 }}>
+          <h3 style={{ fontFamily: "var(--sans)", fontSize: "0.8rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--ink-mute)", margin: "0 0 10px" }}>{groupe} ({list.length})</h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {bureau.map(b => (
+            {list.map((b, idx) => (
               <div key={b.id} style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: "var(--r-md)", padding: "14px 20px", display: "flex", alignItems: "center", gap: 16 }}>
                 {b.photo_url ? (
                   <img src={b.photo_url} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: "50%", border: "1px solid var(--line)", flexShrink: 0 }}/>
@@ -133,12 +156,16 @@ export default function AdminComiteSection() {
                   <div style={{ fontSize: "0.76rem", color: "var(--ink-mute)", marginTop: 2 }}>{normalizeGroupe(b.groupe)}</div>
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
+                  <button className="icon-btn" title="Monter" aria-label="Monter" disabled={idx === 0} onClick={() => move('bureau', list, idx, -1)} style={{ opacity: idx === 0 ? 0.3 : 1 }}><Icon name="chevronUp" size={14}/></button>
+                  <button className="icon-btn" title="Descendre" aria-label="Descendre" disabled={idx === list.length - 1} onClick={() => move('bureau', list, idx, 1)} style={{ opacity: idx === list.length - 1 ? 0.3 : 1 }}><Icon name="chevronDown" size={14}/></button>
                   <button className="icon-btn" onClick={() => setEditingB(b)}><Icon name="edit" size={14}/></button>
                   <button className="icon-btn" onClick={() => deleteBureau(b.id)}><Icon name="trash" size={14}/></button>
                 </div>
               </div>
             ))}
           </div>
+          </div>
+          ))}
         </>
       )}
 
@@ -156,7 +183,7 @@ export default function AdminComiteSection() {
           <div key={act.value} style={{ marginBottom: 24 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {list.length === 0 && <div className="muted" style={{ fontSize: "0.88rem", padding: "6px 0" }}>Aucun animateur {act.label === 'Gym' ? 'gym' : 'randonnée'} pour l&apos;instant.</div>}
-            {list.map(a => (
+            {list.map((a, idx) => (
               <div key={a.id} style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: "var(--r-md)", padding: "14px 20px", display: "flex", alignItems: "center", gap: 16, opacity: a.visible ? 1 : 0.5 }}>
                 {a.photo_url ? (
                   <img src={a.photo_url} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: "50%", border: "1px solid var(--line)", flexShrink: 0 }}/>
@@ -173,7 +200,9 @@ export default function AdminComiteSection() {
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span style={{ fontSize: "0.78rem", color: "var(--ink-mute)" }}>{a.visible ? 'Visible' : 'Masqué'}</span>
                   <button className={`switch ${a.visible ? 'on' : ''}`} onClick={() => toggleAnimVisible(a.id, a.visible)}/>
-                  <button className="icon-btn" onClick={() => setEditingA(a)}><Icon name="edit" size={14}/></button>
+                  <button className="icon-btn" title="Monter" aria-label="Monter" disabled={idx === 0} onClick={() => move('gym_animateurs', list, idx, -1)} style={{ opacity: idx === 0 ? 0.3 : 1 }}><Icon name="chevronUp" size={14}/></button>
+                  <button className="icon-btn" title="Descendre" aria-label="Descendre" disabled={idx === list.length - 1} onClick={() => move('gym_animateurs', list, idx, 1)} style={{ opacity: idx === list.length - 1 ? 0.3 : 1 }}><Icon name="chevronDown" size={14}/></button>
+                                    <button className="icon-btn" onClick={() => setEditingA(a)}><Icon name="edit" size={14}/></button>
                   <button className="icon-btn" onClick={() => deleteAnim(a.id)}><Icon name="trash" size={14}/></button>
                 </div>
               </div>

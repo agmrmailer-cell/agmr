@@ -11,6 +11,7 @@ import SortableBlockList from '@/components/admin/SortableBlockList'
 import RichTextEditor from '@/components/admin/RichTextEditor'
 import { richTextToPlain } from '@/lib/rich-text'
 import GenericBlockFields from '@/components/admin/GenericBlockFields'
+import { moveBy, newOrders, saveOrders } from '@/lib/reorder'
 
 const BLOCK_META = {
   header:    { label: 'En-tête de page',          desc: 'Accroche, titre principal, chapeau' },
@@ -174,6 +175,18 @@ export default function AdminGymPageSection() {
     setEditingAnim(null)
     load()
   }
+  // Monter / descendre un animateur parmi ceux de la même activité
+  const moveAnim = async (a, dir) => {
+    const list = animateurs.filter(x => activiteOf(x) === activiteOf(a))
+    const next = moveBy(list, list.findIndex(x => x.id === a.id), dir)
+    if (!next) return
+    try {
+      await saveOrders(supabase, 'gym_animateurs', newOrders(next))
+    } catch (e) {
+      alert(`Impossible de changer l'ordre : ${e.message}`)
+    }
+    load()
+  }
   const toggleAnimVisible = async (id, current) => {
     await supabase.from('gym_animateurs').update({ visible: !current }).eq('id', id)
     load()
@@ -325,6 +338,8 @@ export default function AdminGymPageSection() {
                     {a.visible ? 'Visible' : 'Masqué'}
                   </span>
                   <button className={`switch ${a.visible ? 'on' : ''}`} onClick={() => toggleAnimVisible(a.id, a.visible)}/>
+                  <button className="icon-btn" title="Monter" aria-label="Monter" onClick={() => moveAnim(a, -1)}><Icon name="chevronUp" size={14}/></button>
+                  <button className="icon-btn" title="Descendre" aria-label="Descendre" onClick={() => moveAnim(a, 1)}><Icon name="chevronDown" size={14}/></button>
                   <button className="icon-btn" onClick={() => setEditingAnim(a)}><Icon name="edit" size={14}/></button>
                   <button className="icon-btn" onClick={() => deleteAnim(a.id)} style={{ marginLeft: 4 }}><Icon name="trash" size={14}/></button>
                 </div>

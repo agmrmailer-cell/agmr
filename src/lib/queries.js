@@ -107,6 +107,8 @@ export async function getBureau() {
     nom: b.nom,
     role: b.role,
     photo_url: b.photo_url ?? null,
+    groupe: b.groupe ?? null,
+    ordre: b.ordre ?? 0,
   }))
 }
 

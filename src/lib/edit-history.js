@@ -10,6 +10,7 @@ import { logActivity } from './activity'
 //   { type: 'value',  src, value }          → remet une valeur (texte, image…) via saveEditable
 //   { type: 'update', table, id, patch }    → remet des colonnes d'une ligne
 //   { type: 'insert', table, row }          → recrée une ligne supprimée
+//   { type: 'delete', table, id }           → retire une ligne ajoutée
 //   { type: 'orders', table, orders: [{ id, ordre }] } → remet l'ordre des blocs
 
 const KEY = 'agmr_edit_history'
@@ -34,6 +35,7 @@ async function apply(supabase, op) {
   let res
   if (op.type === 'update') res = await supabase.from(op.table).update(op.patch).eq('id', op.id)
   else if (op.type === 'insert') res = await supabase.from(op.table).insert(op.row)
+  else if (op.type === 'delete') res = await supabase.from(op.table).delete().eq('id', op.id)
   else if (op.type === 'orders') {
     const results = await Promise.all(op.orders.map(o => supabase.from(op.table).update({ ordre: o.ordre }).eq('id', o.id)))
     res = results.find(r => r.error) ?? {}
