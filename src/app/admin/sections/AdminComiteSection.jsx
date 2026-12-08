@@ -85,8 +85,10 @@ export default function AdminComiteSection() {
 
   const tabs = [
     ['bureau',    `Comité (${bureau.length})`],
-    ['animateurs',`Animateurs (${animateurs.length})`],
+    ...ACTIVITES_ANIMATEUR.map(act => [`anim-${act.value}`, `${act.titre} (${animateurs.filter(a => activiteOf(a) === act.value).length})`]),
   ]
+  // Onglet d'animateurs ouvert : 'gym' ou 'randonnee'
+  const animTab = activeTab.startsWith('anim-') ? activeTab.slice(5) : null
 
   return (
     <>
@@ -141,18 +143,17 @@ export default function AdminComiteSection() {
       )}
 
       {/* ── Animateurs ── */}
-      {activeTab === 'animateurs' && (
+      {animTab && (
         <>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
-            <button className="btn btn-primary" onClick={() => setEditingA({ nom: '', role: '', disciplines: '', photo_url: '', activite: 'gym' })}>
-              <Icon name="plus" size={14}/> Ajouter un animateur <HelpTip text="Ajoute un animateur. Choisissez son activité (Gym ou Randonnée) dans le menu déroulant, puis son nom, son titre et ce qu'il anime (ex : Pilates, Marche nordique). L'interrupteur Visible/Masqué permet de le cacher temporairement." position="bottom" />
+            <button className="btn btn-primary" onClick={() => setEditingA({ nom: '', role: '', disciplines: '', photo_url: '', activite: animTab })}>
+              <Icon name="plus" size={14}/> Ajouter un animateur <HelpTip text="Ajoute un animateur dans cet onglet. Son activité (Gym ou Randonnée) peut être changée avec le menu déroulant de sa fiche. Renseignez son nom, son titre et ce qu'il anime (ex : Pilates, Marche nordique). L'interrupteur Visible/Masqué permet de le cacher temporairement." position="bottom" />
             </button>
           </div>
-          {ACTIVITES_ANIMATEUR.map(act => {
+          {ACTIVITES_ANIMATEUR.filter(act => act.value === animTab).map(act => {
             const list = animateurs.filter(a => activiteOf(a) === act.value)
             return (
           <div key={act.value} style={{ marginBottom: 24 }}>
-          <h3 style={{ fontFamily: "var(--sans)", fontSize: "0.8rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--ink-mute)", margin: "0 0 10px" }}>{act.titre} ({list.length})</h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {list.length === 0 && <div className="muted" style={{ fontSize: "0.88rem", padding: "6px 0" }}>Aucun animateur {act.label === 'Gym' ? 'gym' : 'randonnée'} pour l&apos;instant.</div>}
             {list.map(a => (

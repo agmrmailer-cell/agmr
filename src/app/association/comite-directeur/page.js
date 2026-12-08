@@ -61,7 +61,7 @@ export default async function ComitePage() {
 
             {animateurs.length > 0 && (
               <>
-                <h2 style={{ fontSize: "2rem", marginBottom: 28 }}><Editable plain src={textSrc('comite', 'animateurs_titre')} value={t.animateurs_titre}/></h2>
+                <h2 style={{ fontSize: "2rem", marginTop: bureau.length > 0 ? 72 : 0, marginBottom: 28 }}><Editable plain src={textSrc('comite', 'animateurs_titre')} value={t.animateurs_titre}/></h2>
                 {ACTIVITES_ANIMATEUR.map(act => ({ act, list: animateurs.filter(a => activiteOf(a) === act.value) })).filter(g => g.list.length > 0).map(({ act, list }, gi, groups) => (
                 <div key={act.value} style={{ marginBottom: gi < groups.length - 1 ? 48 : 0 }}>
                 {groups.length > 1 && <h3 style={{ fontSize: "1.3rem", marginBottom: 20 }}><Editable plain src={textSrc('comite', `animateurs_${act.value}_titre`)} value={t[`animateurs_${act.value}_titre`]}/></h3>}
