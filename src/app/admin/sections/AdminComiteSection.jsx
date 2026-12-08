@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase-client'
 import PhotoUpload from '@/components/admin/PhotoUpload'
 import HelpTip from '@/components/ui/HelpTip'
 import { moveBy, newOrders, saveOrders } from '@/lib/reorder'
+import SortableBlockList from '@/components/admin/SortableBlockList'
 
 function Modal({ title, onClose, children }) {
   return (
@@ -77,6 +78,20 @@ export default function AdminComiteSection() {
     load()
   }
   // Monter / descendre une fiche dans son groupe (même ordre que sur la page publique)
+  // Glisser-déposer : « next » = la liste du groupe dans son nouvel ordre
+  const reorderList = async (table, next) => {
+    const changes = newOrders(next)
+    if (!changes.length) return
+    const setter = table === 'bureau' ? setBureau : setAnimateurs
+    const byId = Object.fromEntries(changes.map(c => [c.id, c.ordre]))
+    setter(prev => prev.map(x => x.id in byId ? { ...x, ordre: byId[x.id] } : x).sort((x, y) => (x.ordre ?? 0) - (y.ordre ?? 0)))
+    try {
+      await saveOrders(supabase, table, changes)
+    } catch (e) {
+      alert(`Impossible de changer l'ordre : ${e.message}`)
+    }
+    load()
+  }
   const move = async (table, list, idx, dir) => {
     const next = moveBy(list, idx, dir)
     if (!next) return
@@ -141,7 +156,7 @@ export default function AdminComiteSection() {
           <div key={groupe} style={{ marginBottom: 24 }}>
           <h3 style={{ fontFamily: "var(--sans)", fontSize: "0.8rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--ink-mute)", margin: "0 0 10px" }}>{groupe} ({list.length})</h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {list.map((b, idx) => (
+            <SortableBlockList blocks={list} onReorder={next => reorderList('bureau', next)} renderBlock={(b, idx) => (
               <div key={b.id} style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: "var(--r-md)", padding: "14px 20px", display: "flex", alignItems: "center", gap: 16 }}>
                 {b.photo_url ? (
                   <img src={b.photo_url} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: "50%", border: "1px solid var(--line)", flexShrink: 0 }}/>
@@ -162,7 +177,7 @@ export default function AdminComiteSection() {
                   <button className="icon-btn" onClick={() => deleteBureau(b.id)}><Icon name="trash" size={14}/></button>
                 </div>
               </div>
-            ))}
+            )}/>
           </div>
           </div>
           ))}
@@ -183,7 +198,7 @@ export default function AdminComiteSection() {
           <div key={act.value} style={{ marginBottom: 24 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {list.length === 0 && <div className="muted" style={{ fontSize: "0.88rem", padding: "6px 0" }}>Aucun animateur {act.label === 'Gym' ? 'gym' : 'randonnée'} pour l&apos;instant.</div>}
-            {list.map((a, idx) => (
+            <SortableBlockList blocks={list} onReorder={next => reorderList('gym_animateurs', next)} renderBlock={(a, idx) => (
               <div key={a.id} style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: "var(--r-md)", padding: "14px 20px", display: "flex", alignItems: "center", gap: 16, opacity: a.visible ? 1 : 0.5 }}>
                 {a.photo_url ? (
                   <img src={a.photo_url} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: "50%", border: "1px solid var(--line)", flexShrink: 0 }}/>
@@ -206,7 +221,7 @@ export default function AdminComiteSection() {
                   <button className="icon-btn" onClick={() => deleteAnim(a.id)}><Icon name="trash" size={14}/></button>
                 </div>
               </div>
-            ))}
+            )}/>
           </div>
           </div>
             )

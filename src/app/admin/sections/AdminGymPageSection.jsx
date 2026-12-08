@@ -175,6 +175,19 @@ export default function AdminGymPageSection() {
     setEditingAnim(null)
     load()
   }
+  // Glisser-déposer des animateurs : « next » = toute la liste dans son nouvel ordre
+  const reorderAnims = async next => {
+    const changes = newOrders(next)
+    if (!changes.length) return
+    const byId = Object.fromEntries(changes.map(c => [c.id, c.ordre]))
+    setAnimateurs(next.map(x => x.id in byId ? { ...x, ordre: byId[x.id] } : x))
+    try {
+      await saveOrders(supabase, 'gym_animateurs', changes)
+    } catch (e) {
+      alert(`Impossible de changer l'ordre : ${e.message}`)
+    }
+    load()
+  }
   // Monter / descendre un animateur parmi ceux de la même activité
   const moveAnim = async (a, dir) => {
     const list = animateurs.filter(x => activiteOf(x) === activiteOf(a))
@@ -317,7 +330,7 @@ export default function AdminGymPageSection() {
             </button>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {animateurs.map(a => (
+            <SortableBlockList blocks={animateurs} onReorder={reorderAnims} renderBlock={a => (
               <div key={a.id} style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: "var(--r-md)", padding: "14px 20px", display: "flex", alignItems: "center", gap: 16, opacity: a.visible ? 1 : 0.5 }}>
                 {a.photo_url ? (
                   <img src={a.photo_url} alt="" style={{ width: 48, height: 48, objectFit: "cover", borderRadius: "50%", border: "1px solid var(--line)", flexShrink: 0 }}/>
@@ -344,7 +357,7 @@ export default function AdminGymPageSection() {
                   <button className="icon-btn" onClick={() => deleteAnim(a.id)} style={{ marginLeft: 4 }}><Icon name="trash" size={14}/></button>
                 </div>
               </div>
-            ))}
+            )}/>
             {animateurs.length === 0 && (
               <div style={{ padding: 32, textAlign: "center", color: "var(--ink-mute)", fontSize: "0.92rem" }}>
                 Aucun animateur — cliquez sur « Ajouter » pour en créer un.
