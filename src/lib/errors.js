@@ -13,6 +13,9 @@ export function frenchError(err) {
   if (code === '42P01' || code === 'PGRST205' || low.includes('does not exist') || low.includes('could not find the table') || low.includes('schema cache'))
     return "Cette fonction n'est pas encore activée : la mise à jour de la base de données (fichier SQL) doit être exécutée dans Supabase."
 
+  if (low.includes('bucket not found'))
+    return "L'espace de stockage des fichiers n'existe pas encore : exécutez le fichier supabase/stockage_fichiers.sql dans Supabase (SQL Editor → Run)."
+
   if (low.includes('jwt expired') || low.includes('invalid jwt') || low.includes('refresh token') || code === 'PGRST301')
     return 'Votre session a expiré. Reconnectez-vous puis recommencez.'
 
