@@ -157,9 +157,9 @@ export const SITE_TEXT_PAGES = [
     href: '/association/comite-directeur',
     fields: [
       ...header({ crumb: "Accueil / L'association / Comité directeur", eyebrow: "L'association · Gouvernance", title: 'Comité directeur', lede: '<p>Élu en assemblée générale, le comité directeur se réunit 2 fois par trimestre.</p>' }),
-      { key: 'animateurs_titre', label: 'Titre de la section animateurs', type: 'text', default: 'Les animateurs' },
-      { key: 'animateurs_gym_titre', label: 'Sous-titre des animateurs Gym', type: 'text', default: 'Gym' },
-      { key: 'animateurs_randonnee_titre', label: 'Sous-titre des animateurs Randonnée', type: 'text', default: 'Randonnée' },
+      { key: 'animateurs_gym_titre', label: 'Titre de la section animateurs Gym', type: 'text', default: 'Animateurs Gym' },
+      { key: 'animateurs_randonnee_titre', label: 'Titre de la section animateurs Randonnée', type: 'text', default: 'Animateurs Randonnée' },
+      { key: 'animateurs_vide', label: "Texte si une section d'animateurs est vide", type: 'rich', default: '<p>La liste sera bientôt publiée.</p>' },
     ],
   },
   {

@@ -59,13 +59,14 @@ export default async function ComitePage() {
               ))
             })()}
 
-            {animateurs.length > 0 && (
-              <>
-                <h2 style={{ fontSize: "2rem", marginTop: bureau.length > 0 ? 72 : 0, marginBottom: 28 }}><Editable plain src={textSrc('comite', 'animateurs_titre')} value={t.animateurs_titre}/></h2>
-                {ACTIVITES_ANIMATEUR.map(act => ({ act, list: animateurs.filter(a => activiteOf(a) === act.value) })).filter(g => g.list.length > 0).map(({ act, list }, gi, groups) => (
-                <div key={act.value} style={{ marginBottom: gi < groups.length - 1 ? 48 : 0 }}>
-                {groups.length > 1 && <h3 style={{ fontSize: "1.3rem", marginBottom: 20 }}><Editable plain src={textSrc('comite', `animateurs_${act.value}_titre`)} value={t[`animateurs_${act.value}_titre`]}/></h3>}
-                <div className="team-grid">
+            {/* Une section par activité : Animateurs Gym, puis Animateurs Randonnée */}
+            {ACTIVITES_ANIMATEUR.map((act, ai) => {
+              const list = animateurs.filter(a => activiteOf(a) === act.value)
+              return (
+                <section key={act.value} id={`animateurs-${act.value}`} aria-labelledby={`animateurs-${act.value}-titre`} style={{ marginTop: bureau.length > 0 || ai > 0 ? 72 : 0 }}>
+                <h2 id={`animateurs-${act.value}-titre`} style={{ fontSize: "2rem", marginBottom: 28 }}><Editable plain src={textSrc('comite', `animateurs_${act.value}_titre`)} value={t[`animateurs_${act.value}_titre`]}/></h2>
+                {list.length === 0 && <Editable src={textSrc('comite', 'animateurs_vide')} value={t.animateurs_vide} style={{ color: "var(--ink-mute)" }}/>}
+                {list.length > 0 && <div className="team-grid">
                   {list.map(a => (
                     <div key={a.id} className="team-card">
                       <div
@@ -82,11 +83,10 @@ export default async function ComitePage() {
                       </div>
                     </div>
                   ))}
-                </div>
-                </div>
-                ))}
-              </>
-            )}
+                </div>}
+                </section>
+              )
+            })}
 
           </div>
         </section>
