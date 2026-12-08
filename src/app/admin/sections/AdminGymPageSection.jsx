@@ -1,4 +1,5 @@
 'use client'
+import { ACTIVITES_ANIMATEUR, activiteOf, activiteLabel, MISSING_ACTIVITE_MESSAGE, isMissingActiviteColumn } from '@/lib/animateurs'
 import React from 'react'
 import { useState, useEffect } from 'react'
 import Icon from '@/components/ui/Icon'
@@ -161,13 +162,15 @@ export default function AdminGymPageSection() {
 
   // ── Animateur ops ────────────────────────────────────────────
   const saveAnim = async (data) => {
-    const payload = { nom: data.nom, role: data.role, disciplines: data.disciplines, photo_url: data.photo_url || null }
+    const payload = { nom: data.nom, role: data.role, disciplines: data.disciplines, photo_url: data.photo_url || null, activite: data.activite }
+    let error
     if (data.id) {
-      await supabase.from('gym_animateurs').update(payload).eq('id', data.id)
+      ({ error } = await supabase.from('gym_animateurs').update(payload).eq('id', data.id))
     } else {
       const maxOrdre = Math.max(0, ...animateurs.map(a => a.ordre || 0))
-      await supabase.from('gym_animateurs').insert({ ...payload, ordre: maxOrdre + 1, visible: true })
+      ;({ error } = await supabase.from('gym_animateurs').insert({ ...payload, ordre: maxOrdre + 1, visible: true }))
     }
+    if (error) return isMissingActiviteColumn(error) ? MISSING_ACTIVITE_MESSAGE : null
     setEditingAnim(null)
     load()
   }
@@ -296,7 +299,7 @@ export default function AdminGymPageSection() {
       {activeTab === 'animateurs' && (
         <>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
-            <button className="btn btn-primary" onClick={() => setEditingAnim({ nom: '', role: '', disciplines: '', photo_url: '' })}>
+            <button className="btn btn-primary" onClick={() => setEditingAnim({ nom: '', role: '', disciplines: '', photo_url: '', activite: 'gym' })}>
               <Icon name="plus" size={14}/> Ajouter un animateur <HelpTip text="Ajoute un membre de l'équipe d'encadrement gym. Renseignez son nom, son titre et les cours qu'il anime. L'interrupteur Visible/Masqué permet de le retirer temporairement de la page publique." position="bottom" />
             </button>
           </div>
@@ -311,7 +314,7 @@ export default function AdminGymPageSection() {
                   </div>
                 )}
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600 }}>{a.nom}</div>
+                  <div style={{ fontWeight: 600 }}>{a.nom}{activiteOf(a) !== 'gym' && <span className="badge" style={{ marginLeft: 8, fontSize: '0.66rem' }}>{activiteLabel(a)} · non affiché sur la page Gym</span>}</div>
                   <div className="muted" style={{ fontSize: "0.84rem" }}>{a.role}</div>
                   {a.disciplines && (
                     <div style={{ fontSize: "0.82rem", color: "var(--ink-mute)", marginTop: 2 }}>{a.disciplines}</div>
@@ -528,9 +531,6 @@ function DiscForm({ disc, onSave, onCancel }) {
         <label>Description courte</label>
         <RichTextEditor value={f.description ?? ''} onChange={v => u('description', v)} minHeight={90}/>
       </div>
-
-      {/* Blocs génériques */}
-      <GenericBlockFields blockKey={block.block_key} c={c} u={u}/>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
         <button className="btn btn-ghost" onClick={onCancel}>Annuler</button>
         <button className="btn btn-primary" onClick={() => onSave(f)}>Enregistrer</button>
@@ -541,10 +541,17 @@ function DiscForm({ disc, onSave, onCancel }) {
 
 // ── Animateur form ─────────────────────────────────────────────
 function AnimForm({ anim, onSave, onCancel, supabase }) {
-  const [f, setF] = useState({ nom: anim.nom ?? '', role: anim.role ?? '', disciplines: anim.disciplines ?? '', photo_url: anim.photo_url ?? '', id: anim.id })
-  const u = (k, v) => setF(prev => ({ ...prev, [k]: v }))
+  const [f, setF] = useState({ nom: anim.nom ?? '', role: anim.role ?? '', disciplines: anim.disciplines ?? '', photo_url: anim.photo_url ?? '', activite: activiteOf(anim), id: anim.id })
+  const [error, setError] = useState(null)
+  const u = (k, v) => { setError(null); setF(prev => ({ ...prev, [k]: v })) }
   return (
     <div className="form">
+      <div className="field">
+        <label>Activité</label>
+        <select value={f.activite} onChange={e => u('activite', e.target.value)}>
+          {ACTIVITES_ANIMATEUR.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+        </select>
+      </div>
       <div className="field">
         <label>Photo de profil</label>
         <PhotoUpload value={f.photo_url} onChange={url => u('photo_url', url)} supabase={supabase} folder="animateurs"/>
@@ -559,14 +566,12 @@ function AnimForm({ anim, onSave, onCancel, supabase }) {
       </div>
       <div className="field">
         <label>Disciplines enseignées</label>
-        <input value={f.disciplines} onChange={e => u('disciplines', e.target.value)} placeholder="Pilates, Yoga, Stretching"/>
+        <input value={f.disciplines} onChange={e => u('disciplines', e.target.value)} placeholder={f.activite === 'randonnee' ? 'Rando du jeudi, Marche nordique…' : 'Pilates, Yoga, Stretching'}/>
       </div>
-
-      {/* Blocs génériques */}
-      <GenericBlockFields blockKey={block.block_key} c={c} u={u}/>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 10, marginTop: 8 }}>
+        {error && <span style={{ marginRight: 'auto', color: 'var(--red)', fontSize: '0.88rem' }}>{error}</span>}
         <button className="btn btn-ghost" onClick={onCancel}>Annuler</button>
-        <button className="btn btn-primary" onClick={() => onSave(f)}>Enregistrer</button>
+        <button className="btn btn-primary" onClick={async () => setError(await onSave(f))}>Enregistrer</button>
       </div>
     </div>
   )

@@ -5,6 +5,7 @@ import Header from '@/components/shell/Header'
 import Banner from '@/components/shell/Banner'
 import Footer from '@/components/shell/Footer'
 import { getGymPageBlocks, getGymDisciplines, getGymAnimateurs } from '@/lib/queries'
+import { activiteOf } from '@/lib/animateurs'
 import Editable from '@/components/editable/Editable'
 import { blockSrc, rowSrc } from '@/lib/editable-src'
 import { renderBlocks } from '@/components/editable/renderBlocks'
@@ -39,7 +40,8 @@ export default async function GymPage() {
 
   const sortedBlocks = blocks
   const discList = disciplines.length > 0 ? disciplines : DEFAULT_DISCIPLINES
-  const animList = animateurs
+  // Seuls les animateurs Gym (les animateurs Randonnée apparaissent sur la page Comité directeur)
+  const animList = animateurs.filter(a => activiteOf(a) === 'gym')
 
   return (
     <div className="page-shell">

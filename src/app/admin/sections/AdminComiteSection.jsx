@@ -1,4 +1,5 @@
 'use client'
+import { ACTIVITES_ANIMATEUR, activiteOf, activiteLabel, MISSING_ACTIVITE_MESSAGE, isMissingActiviteColumn } from '@/lib/animateurs'
 import { GROUPES_COMITE, GROUPE_PAR_DEFAUT, normalizeGroupe } from '@/lib/comite'
 import { useState, useEffect } from 'react'
 import Icon from '@/components/ui/Icon'
@@ -59,13 +60,15 @@ export default function AdminComiteSection() {
 
   // Animateur ops
   const saveAnim = async (data) => {
-    const payload = { nom: data.nom, role: data.role, disciplines: data.disciplines, photo_url: data.photo_url || null }
+    const payload = { nom: data.nom, role: data.role, disciplines: data.disciplines, photo_url: data.photo_url || null, activite: data.activite }
+    let error
     if (data.id) {
-      await supabase.from('gym_animateurs').update(payload).eq('id', data.id)
+      ({ error } = await supabase.from('gym_animateurs').update(payload).eq('id', data.id))
     } else {
       const maxOrdre = Math.max(0, ...animateurs.map(a => a.ordre || 0))
-      await supabase.from('gym_animateurs').insert({ ...payload, ordre: maxOrdre + 1, visible: true })
+      ;({ error } = await supabase.from('gym_animateurs').insert({ ...payload, ordre: maxOrdre + 1, visible: true }))
     }
+    if (error) return isMissingActiviteColumn(error) ? MISSING_ACTIVITE_MESSAGE : null
     setEditingA(null); load()
   }
   const toggleAnimVisible = async (id, current) => {
@@ -89,7 +92,7 @@ export default function AdminComiteSection() {
     <>
       <div className="admin-head">
         <div>
-          <h1>Comité directeur <HelpTip text="Gérez les membres du comité directeur de l'association et les animateurs de la section gym. Ces informations apparaissent sur la page publique du comité directeur." position="right" /></h1>
+          <h1>Comité directeur <HelpTip text="Gérez les membres du comité directeur de l'association et les animateurs (Gym et Randonnée). Ces informations apparaissent sur la page publique du comité directeur." position="right" /></h1>
           <p className="muted" style={{ margin: 0 }}>Comité et animateurs</p>
         </div>
         <a className="btn btn-ghost btn-sm" href="/association/comite-directeur" target="_blank" rel="noopener noreferrer">Voir la page →</a>
@@ -141,12 +144,18 @@ export default function AdminComiteSection() {
       {activeTab === 'animateurs' && (
         <>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
-            <button className="btn btn-primary" onClick={() => setEditingA({ nom: '', role: '', disciplines: '', photo_url: '' })}>
-              <Icon name="plus" size={14}/> Ajouter un animateur <HelpTip text="Ajoute un animateur à la liste de l'équipe gym. Renseignez son nom, son titre et les disciplines qu'il enseigne (ex : Pilates, Yoga). L'interrupteur Visible/Masqué permet de le cacher temporairement." position="bottom" />
+            <button className="btn btn-primary" onClick={() => setEditingA({ nom: '', role: '', disciplines: '', photo_url: '', activite: 'gym' })}>
+              <Icon name="plus" size={14}/> Ajouter un animateur <HelpTip text="Ajoute un animateur. Choisissez son activité (Gym ou Randonnée) dans le menu déroulant, puis son nom, son titre et ce qu'il anime (ex : Pilates, Marche nordique). L'interrupteur Visible/Masqué permet de le cacher temporairement." position="bottom" />
             </button>
           </div>
+          {ACTIVITES_ANIMATEUR.map(act => {
+            const list = animateurs.filter(a => activiteOf(a) === act.value)
+            return (
+          <div key={act.value} style={{ marginBottom: 24 }}>
+          <h3 style={{ fontFamily: "var(--sans)", fontSize: "0.8rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--ink-mute)", margin: "0 0 10px" }}>{act.titre} ({list.length})</h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {animateurs.map(a => (
+            {list.length === 0 && <div className="muted" style={{ fontSize: "0.88rem", padding: "6px 0" }}>Aucun animateur {act.label === 'Gym' ? 'gym' : 'randonnée'} pour l&apos;instant.</div>}
+            {list.map(a => (
               <div key={a.id} style={{ background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: "var(--r-md)", padding: "14px 20px", display: "flex", alignItems: "center", gap: 16, opacity: a.visible ? 1 : 0.5 }}>
                 {a.photo_url ? (
                   <img src={a.photo_url} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: "50%", border: "1px solid var(--line)", flexShrink: 0 }}/>
@@ -169,6 +178,9 @@ export default function AdminComiteSection() {
               </div>
             ))}
           </div>
+          </div>
+            )
+          })}
         </>
       )}
 
@@ -213,17 +225,25 @@ function BureauForm({ item, onSave, onCancel, supabase }) {
 }
 
 function AnimForm({ item, onSave, onCancel, supabase }) {
-  const [f, setF] = useState({ nom: item.nom ?? '', role: item.role ?? '', disciplines: item.disciplines ?? '', photo_url: item.photo_url ?? '', id: item.id })
-  const u = (k, v) => setF(p => ({ ...p, [k]: v }))
+  const [f, setF] = useState({ nom: item.nom ?? '', role: item.role ?? '', disciplines: item.disciplines ?? '', photo_url: item.photo_url ?? '', activite: activiteOf(item), id: item.id })
+  const [error, setError] = useState(null)
+  const u = (k, v) => { setError(null); setF(p => ({ ...p, [k]: v })) }
   return (
     <div className="form">
+      <div className="field">
+        <label>Activité</label>
+        <select value={f.activite} onChange={e => u('activite', e.target.value)}>
+          {ACTIVITES_ANIMATEUR.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+        </select>
+      </div>
       <div className="field"><label>Photo</label><PhotoUpload value={f.photo_url} onChange={v => u('photo_url', v)} supabase={supabase} folder="animateurs"/></div>
       <div className="field"><label>Nom complet</label><input value={f.nom} onChange={e => u('nom', e.target.value)}/></div>
       <div className="field"><label>Rôle / titre</label><input value={f.role} onChange={e => u('role', e.target.value)} placeholder="Animatrice diplômée d'État"/></div>
-      <div className="field"><label>Disciplines</label><input value={f.disciplines} onChange={e => u('disciplines', e.target.value)} placeholder="Pilates, Yoga…"/></div>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+      <div className="field"><label>{f.activite === 'randonnee' ? 'Ce qu\'il anime' : 'Disciplines'}</label><input value={f.disciplines} onChange={e => u('disciplines', e.target.value)} placeholder={f.activite === 'randonnee' ? 'Rando du jeudi, Marche nordique…' : 'Pilates, Yoga…'}/></div>
+      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 10, marginTop: 8 }}>
+        {error && <span style={{ marginRight: 'auto', color: 'var(--red)', fontSize: '0.88rem' }}>{error}</span>}
         <button className="btn btn-ghost" onClick={onCancel}>Annuler</button>
-        <button className="btn btn-primary" onClick={() => onSave(f)}>Enregistrer</button>
+        <button className="btn btn-primary" onClick={async () => setError(await onSave(f))}>Enregistrer</button>
       </div>
     </div>
   )

@@ -158,6 +158,8 @@ export const SITE_TEXT_PAGES = [
     fields: [
       ...header({ crumb: "Accueil / L'association / Comité directeur", eyebrow: "L'association · Gouvernance", title: 'Comité directeur', lede: '<p>Élu en assemblée générale, le comité directeur se réunit 2 fois par trimestre.</p>' }),
       { key: 'animateurs_titre', label: 'Titre de la section animateurs', type: 'text', default: 'Les animateurs' },
+      { key: 'animateurs_gym_titre', label: 'Sous-titre des animateurs Gym', type: 'text', default: 'Gym' },
+      { key: 'animateurs_randonnee_titre', label: 'Sous-titre des animateurs Randonnée', type: 'text', default: 'Randonnée' },
     ],
   },
   {

@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 import { GROUPES_COMITE, normalizeGroupe } from '@/lib/comite'
+import { ACTIVITES_ANIMATEUR, activiteOf } from '@/lib/animateurs'
 import Header from '@/components/shell/Header'
 import Banner from '@/components/shell/Banner'
 import Footer from '@/components/shell/Footer'
@@ -61,8 +62,11 @@ export default async function ComitePage() {
             {animateurs.length > 0 && (
               <>
                 <h2 style={{ fontSize: "2rem", marginBottom: 28 }}><Editable plain src={textSrc('comite', 'animateurs_titre')} value={t.animateurs_titre}/></h2>
+                {ACTIVITES_ANIMATEUR.map(act => ({ act, list: animateurs.filter(a => activiteOf(a) === act.value) })).filter(g => g.list.length > 0).map(({ act, list }, gi, groups) => (
+                <div key={act.value} style={{ marginBottom: gi < groups.length - 1 ? 48 : 0 }}>
+                {groups.length > 1 && <h3 style={{ fontSize: "1.3rem", marginBottom: 20 }}><Editable plain src={textSrc('comite', `animateurs_${act.value}_titre`)} value={t[`animateurs_${act.value}_titre`]}/></h3>}
                 <div className="team-grid">
-                  {animateurs.map(a => (
+                  {list.map(a => (
                     <div key={a.id} className="team-card">
                       <div
                         className="team-photo"
@@ -79,6 +83,8 @@ export default async function ComitePage() {
                     </div>
                   ))}
                 </div>
+                </div>
+                ))}
               </>
             )}
 
