@@ -39,7 +39,7 @@ export default function AdminGuideSection() {
           title="Page principale"
           section="Pages du site → Page d'accueil"
           items={[
-            ["Grande photo d'accueil (bannière d'accueil)", "Modifiez le titre, le sous-titre, les boutons d'action et la photo de fond. La photo doit être au format 16:9, minimum 1920×1080 px."],
+            ["Grande photo d'accueil (bannière d'accueil)", "Modifiez le titre, le sous-titre, les boutons d'action et la photo de fond (16:9, minimum 1920×1080 px). Le curseur « Voile vert » règle l'opacité du dégradé vert posé sur la photo : 0 % = photo seule, 100 % = fond vert plein. Il existe aussi en mode édition, sur la bannière."],
             ["Blocs d'activités", "Activez ou désactivez chaque activité (Gym, Rando, Nordique), modifiez les textes et les photos."],
             ["Manifesto", "La section 'Notre philosophie' — modifiez le texte et la citation mise en avant."],
             ["Bandeau « Rejoignez-nous »", "Le bandeau rouge en bas de page avec le bouton d'inscription."],

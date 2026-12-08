@@ -15,6 +15,8 @@ import BlockControls from '@/components/editable/BlockControls'
 import { getEditMode } from '@/lib/edit-mode'
 import { canEditTable } from '@/lib/permissions'
 import ImageEditButton from '@/components/editable/ImageEditButton'
+import HeroOverlayControl from '@/components/editable/HeroOverlayControl'
+import { heroOverlayOpacity, heroOverlayPercent } from '@/lib/hero'
 
 const TRIO_DEFS = [
   { key: 'trio_gym',      cls: 'trio-photo-gym',      n: '01' },
@@ -135,11 +137,16 @@ export default async function HomePage() {
             case 'hero':
               return (
                 <section key="hero" className="hero">
-                  <div className="hero-photo hero-photo-forest" style={content.photo_url ? { backgroundImage: `url(${content.photo_url})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
-                    {!content.photo_url && <div className="hero-photo-trees"/>}
+                  {/* Photo de fond, puis par-dessus le voile vert (dégradé forêt) dont l'opacité se règle */}
+                  <div className={`hero-photo${content.photo_url ? ' has-photo' : ''}`} style={content.photo_url ? { backgroundImage: `url(${content.photo_url})` } : undefined}>
+                    <div className="hero-overlay" style={{ opacity: heroOverlayOpacity(content) }}>
+                      <div className="hero-photo-forest"/>
+                      <div className="hero-photo-trees"/>
+                    </div>
                     <div className="hero-grain"/>
                   </div>
                   <ImageEditButton src={blockSrc('home_blocks', block.block_key, 'photo_url')} value={content.photo_url} folder="accueil" position="bottom-left"/>
+                  <HeroOverlayControl src={blockSrc('home_blocks', block.block_key, 'overlay_opacite')} value={heroOverlayPercent(content)} hasPhoto={!!content.photo_url}/>
                   <div className="hero-content">
                     <span className="hero-eyebrow"><Editable plain src={blockSrc('home_blocks', block.block_key, 'eyebrow')} value={content.eyebrow} fallback={'Depuis 1970 · Rambouillet'}/></span>
                     <h1>

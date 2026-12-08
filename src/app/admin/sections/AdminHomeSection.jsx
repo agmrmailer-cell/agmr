@@ -9,6 +9,7 @@ import { GENERIC_BLOCKS, genericType } from '@/lib/generic-blocks'
 import SortableBlockList from '@/components/admin/SortableBlockList'
 import RichTextEditor from '@/components/admin/RichTextEditor'
 import GenericBlockFields from '@/components/admin/GenericBlockFields'
+import { heroOverlayOpacity, heroOverlayPercent } from '@/lib/hero'
 
 const BLOCK_META = {
   hero:          { label: 'Grande photo d\'accueil',                   desc: 'Accroche, titre, sous-titre, boutons' },
@@ -334,6 +335,17 @@ function BlockForm({ block, onSave, onCancel, supabase }) {
             Ratio : 16/9 ou plus large · Poids : moins de 1 Mo<br/>
             Sujet au centre — les bords sont rognés sur mobile
           </div>
+        </div>
+        <div className="field">
+          <label htmlFor="hero-overlay">Voile vert sur la photo : {heroOverlayPercent(c)} % <HelpTip text="Le dégradé vert est posé par-dessus la photo. 0 % : la photo seule, sans voile. 100 % : le fond vert plein, la photo ne se voit plus. Entre 40 et 60 % garde le texte blanc bien lisible. Sans photo, le fond vert reste plein." /></label>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <input id="hero-overlay" type="range" min="0" max="100" step="5" value={heroOverlayPercent(c)} onChange={e => u('overlay_opacite', Number(e.target.value))} style={{ flex: 1, accentColor: "var(--accent)" }} disabled={!c.photo_url}/>
+            {/* Aperçu : photo + voile à l'opacité choisie */}
+            <div aria-hidden="true" className="hero-photo has-photo" style={{ position: "relative", inset: "auto", width: 128, height: 72, borderRadius: "var(--r-sm)", overflow: "hidden", flexShrink: 0, backgroundImage: c.photo_url ? `url(${c.photo_url})` : undefined }}>
+              <div className="hero-overlay" style={{ opacity: heroOverlayOpacity(c) }}><div className="hero-photo-forest"/></div>
+            </div>
+          </div>
+          {!c.photo_url && <div className="muted" style={{ fontSize: "0.8rem", marginTop: 6 }}>Ajoutez une photo pour régler le voile.</div>}
         </div>
         <div className="field"><label>Petite ligne au-dessus du titre</label>
           <input value={c.eyebrow ?? ''} onChange={e => u('eyebrow', e.target.value)}/>
