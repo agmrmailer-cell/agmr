@@ -76,7 +76,7 @@ function getNav(isSuperAdmin) {
     { id: 'hub:association', label: 'Association', icon: 'user',
       desc: "Équipe dirigeante, documents d'assemblée générale et tarifs.",
       children: [
-        { id: 'comite', label: 'Comité directeur',   icon: 'user', desc: 'Membres du bureau et photos' },
+        { id: 'comite', label: 'Comité directeur',   icon: 'user', desc: 'Membres du comité et photos' },
         { id: 'ag',     label: 'Assemblée générale', icon: 'file', desc: 'Comptes rendus et documents' },
         { id: 'tarifs', label: 'Tarifs',             icon: 'file', desc: 'Cotisations et licences' },
       ] },

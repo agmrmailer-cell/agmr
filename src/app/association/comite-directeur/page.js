@@ -1,4 +1,5 @@
 export const dynamic = 'force-dynamic'
+import { GROUPES_COMITE, normalizeGroupe } from '@/lib/comite'
 import Header from '@/components/shell/Header'
 import Banner from '@/components/shell/Banner'
 import Footer from '@/components/shell/Footer'
@@ -26,12 +27,12 @@ export default async function ComitePage() {
             {/* Groupement par catégorie */}
             {(() => {
               const groups = bureau.reduce((acc, b) => {
-                const g = b.groupe ?? 'Membres du bureau'
+                const g = normalizeGroupe(b.groupe)
                 if (!acc[g]) acc[g] = []
                 acc[g].push(b)
                 return acc
               }, {})
-              const ORDER = ['Bureau exécutif', 'Responsables d\'activités', 'Membres du bureau']
+              const ORDER = GROUPES_COMITE
               const sorted = ORDER.filter(g => groups[g]).concat(Object.keys(groups).filter(g => !ORDER.includes(g)))
               return sorted.map((groupe, gi) => (
                 <div key={groupe} style={{ marginBottom: gi < sorted.length - 1 ? 56 : 0 }}>

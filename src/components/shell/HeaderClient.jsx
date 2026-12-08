@@ -71,7 +71,7 @@ export default function HeaderClient({ nav = {} }) {
     ]},
     { id: "asso", label: L('asso', "L'association"), group: ["/association"], drop: [
       { href: "/association", label: L('asso_presentation', "Présentation"), meta: L('asso_presentation_meta', "Histoire & gouvernance") },
-      { href: "/association/comite-directeur", label: L('asso_comite', "Comité directeur"), meta: L('asso_comite_meta', "Bureau & animateurs") },
+      { href: "/association/comite-directeur", label: L('asso_comite', "Comité directeur"), meta: L('asso_comite_meta', "Comité & animateurs") },
       { href: "/association/assemblee-generale", label: L('asso_ag', "Assemblée générale"), meta: L('asso_ag_meta', "Documents officiels") },
     ]},
     { id: "contact", label: L('contact', "Contact"), href: "/contact" },

@@ -13,7 +13,7 @@ const BLOCK_META = {
   header:        { label: 'En-tête de page',      desc: 'Accroche, titre, chapeau' },
   histoire:      { label: 'Notre histoire',        desc: 'Textes et citation en encadré' },
   sections:      { label: 'Les sections',          desc: 'Cartes Section Gym et Section Marche (chiffres, texte)' },
-  gouvernance:   { label: 'Gouvernance',           desc: 'Titre et texte intro (le tableau bureau vient de la DB)' },
+  gouvernance:   { label: 'Gouvernance',           desc: 'Titre et texte intro (le tableau du comité vient de Comité directeur)' },
   affiliations:  { label: 'Affiliations & labels', desc: 'Cartes éditables et ajout/suppression possible' },
   documents_asso:{ label: 'Documents officiels',   desc: 'Règlement, statuts… avec liens de téléchargement' },
 }
@@ -256,7 +256,7 @@ function BlockForm({ block, onSave, onCancel }) {
         <div className="field"><label>Titre</label><input value={c.titre ?? ''} onChange={e => u('titre', e.target.value)} placeholder="Gouvernance"/></div>
         <div className="field"><label>Texte d'introduction</label><RichTextEditor value={c.texte ?? ''} onChange={v => u('texte', v)} minHeight={84}/></div>
         <div style={{ padding: "10px 14px", background: "var(--bg-deep)", borderRadius: "var(--r-sm)", fontSize: "0.84rem", color: "var(--ink-mute)" }}>
-          Le tableau des membres du bureau est géré dans <strong>Comité directeur → Bureau</strong>.
+          Le tableau des membres du comité est géré dans <strong>Comité directeur → Comité</strong>.
         </div>
       </>}
 

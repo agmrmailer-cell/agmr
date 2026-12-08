@@ -1,4 +1,5 @@
 'use client'
+import { GROUPES_COMITE, GROUPE_PAR_DEFAUT, normalizeGroupe } from '@/lib/comite'
 import { useState, useEffect } from 'react'
 import Icon from '@/components/ui/Icon'
 import { createClient } from '@/lib/supabase-client'
@@ -41,7 +42,7 @@ export default function AdminComiteSection() {
 
   // Bureau ops
   const saveBureau = async (data) => {
-    const payload = { nom: data.nom, role: data.role, groupe: data.groupe || 'Membres du bureau', photo_url: data.photo_url || null }
+    const payload = { nom: data.nom, role: data.role, groupe: normalizeGroupe(data.groupe), photo_url: data.photo_url || null }
     if (data.id) {
       await supabase.from('bureau').update(payload).eq('id', data.id)
     } else {
@@ -80,7 +81,7 @@ export default function AdminComiteSection() {
   if (loading) return <div style={{ padding: 40, color: "var(--ink-mute)" }}>Chargement...</div>
 
   const tabs = [
-    ['bureau',    `Bureau (${bureau.length})`],
+    ['bureau',    `Comité (${bureau.length})`],
     ['animateurs',`Animateurs (${animateurs.length})`],
   ]
 
@@ -88,8 +89,8 @@ export default function AdminComiteSection() {
     <>
       <div className="admin-head">
         <div>
-          <h1>Comité directeur <HelpTip text="Gérez les membres du bureau de l'association et les animateurs de la section gym. Ces informations apparaissent sur la page publique du comité directeur." position="right" /></h1>
-          <p className="muted" style={{ margin: 0 }}>Bureau et animateurs</p>
+          <h1>Comité directeur <HelpTip text="Gérez les membres du comité directeur de l'association et les animateurs de la section gym. Ces informations apparaissent sur la page publique du comité directeur." position="right" /></h1>
+          <p className="muted" style={{ margin: 0 }}>Comité et animateurs</p>
         </div>
         <a className="btn btn-ghost btn-sm" href="/association/comite-directeur" target="_blank" rel="noopener noreferrer">Voir la page →</a>
       </div>
@@ -107,8 +108,8 @@ export default function AdminComiteSection() {
       {activeTab === 'bureau' && (
         <>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
-            <button className="btn btn-primary" onClick={() => setEditingB({ nom: '', role: '', groupe: 'Membres du bureau', photo_url: '' })}>
-              <Icon name="plus" size={14}/> Ajouter un membre <HelpTip text="Ajoute une personne au bureau de l'association. Renseignez son nom, son rôle (ex : Président, Trésorière) et son groupe (Bureau exécutif, Membres du bureau…). La photo est optionnelle." position="bottom" />
+            <button className="btn btn-primary" onClick={() => setEditingB({ nom: '', role: '', groupe: GROUPE_PAR_DEFAUT, photo_url: '' })}>
+              <Icon name="plus" size={14}/> Ajouter un membre <HelpTip text="Ajoute une personne au comité directeur. Renseignez son nom, son rôle (ex : Président, Trésorière) et son groupe (Comité exécutif, Membres du comité…). La photo est optionnelle." position="bottom" />
             </button>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -124,7 +125,7 @@ export default function AdminComiteSection() {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 600 }}>{b.nom}</div>
                   <div className="muted" style={{ fontSize: "0.84rem" }}>{b.role}</div>
-                  <div style={{ fontSize: "0.76rem", color: "var(--ink-mute)", marginTop: 2 }}>{b.groupe}</div>
+                  <div style={{ fontSize: "0.76rem", color: "var(--ink-mute)", marginTop: 2 }}>{normalizeGroupe(b.groupe)}</div>
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <button className="icon-btn" onClick={() => setEditingB(b)}><Icon name="edit" size={14}/></button>
@@ -185,10 +186,9 @@ export default function AdminComiteSection() {
   )
 }
 
-const GROUPES_BUREAU = ['Bureau exécutif', 'Responsables d\'activités', 'Membres du bureau']
 
 function BureauForm({ item, onSave, onCancel, supabase }) {
-  const [f, setF] = useState({ nom: item.nom ?? '', role: item.role ?? '', groupe: item.groupe ?? 'Membres du bureau', photo_url: item.photo_url ?? '', id: item.id })
+  const [f, setF] = useState({ nom: item.nom ?? '', role: item.role ?? '', groupe: normalizeGroupe(item.groupe), photo_url: item.photo_url ?? '', id: item.id })
   const u = (k, v) => setF(p => ({ ...p, [k]: v }))
   return (
     <div className="form">
@@ -198,7 +198,8 @@ function BureauForm({ item, onSave, onCancel, supabase }) {
         <div className="field">
           <label>Groupe</label>
           <select value={f.groupe} onChange={e => u('groupe', e.target.value)}>
-            {GROUPES_BUREAU.map(g => <option key={g} value={g}>{g}</option>)}
+            {GROUPES_COMITE.map(g => <option key={g} value={g}>{g}</option>)}
+            {!GROUPES_COMITE.includes(f.groupe) && <option value={f.groupe}>{f.groupe}</option>}
           </select>
         </div>
         <div className="field"><label>Rôle / fonction</label><input value={f.role} onChange={e => u('role', e.target.value)} placeholder="Président"/></div>

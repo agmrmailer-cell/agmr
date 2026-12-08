@@ -39,7 +39,7 @@ export const SITE_TEXT_PAGES = [
       { key: 'asso_presentation', label: 'Association › Présentation',  type: 'text', default: 'Présentation' },
       { key: 'asso_presentation_meta', label: 'Association › Présentation (petite ligne)', type: 'text', default: 'Histoire & gouvernance' },
       { key: 'asso_comite',    label: 'Association › Comité',           type: 'text', default: 'Comité directeur' },
-      { key: 'asso_comite_meta', label: 'Association › Comité (petite ligne)', type: 'text', default: 'Bureau & animateurs' },
+      { key: 'asso_comite_meta', label: 'Association › Comité (petite ligne)', type: 'text', default: 'Comité & animateurs' },
       { key: 'asso_ag',        label: 'Association › Assemblée générale', type: 'text', default: 'Assemblée générale' },
       { key: 'asso_ag_meta',   label: 'Association › AG (petite ligne)', type: 'text', default: 'Documents officiels' },
       { key: 'contact',        label: 'Menu — Contact',                 type: 'text', default: 'Contact' },
