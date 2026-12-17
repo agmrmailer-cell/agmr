@@ -52,6 +52,15 @@ export default function AdminSejoursSection() {
   }
   useEffect(() => { load() }, [])
 
+  // Vérifie que la page publique lit bien les séjours (clé de service configurée sur le serveur)
+  const [siteCheck, setSiteCheck] = useState(null)
+  useEffect(() => {
+    fetch('/api/sejours/diagnostic', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(setSiteCheck)
+      .catch(() => setSiteCheck(null))
+  }, [items.length])
+
   const save = async (f) => {
     const isSortie = f.type === 'sortie'
     const kind = isSortie ? 'Sortie' : 'Séjour'
@@ -126,6 +135,17 @@ export default function AdminSejoursSection() {
           </button>
         </div>
       </div>
+
+      {siteCheck && siteCheck.source !== 'service' && (
+        <div className="notice notice-warn" role="alert" style={{ marginBottom: 20, padding: "14px 18px", borderRadius: "var(--r-md)", background: "#fff4e5", border: "1px solid #f0c68a", color: "#6b4a12", fontSize: "0.9rem", lineHeight: 1.5 }}>
+          <strong>{siteCheck.source === null ? 'La page publique n’arrive pas à lire les séjours : elle n’en affiche aucun.' : 'La page publique lit les séjours en mode réduit.'}</strong><br/>
+          {siteCheck.serviceKeyConfigured
+            ? 'La clé SUPABASE_SERVICE_ROLE_KEY configurée sur Vercel est refusée par Supabase (clé d’un autre projet ou ancienne clé).'
+            : 'La variable SUPABASE_SERVICE_ROLE_KEY n’est pas configurée sur Vercel.'}
+          {' '}Dans Vercel → Settings → Environment Variables, ajoutez ou corrigez SUPABASE_SERVICE_ROLE_KEY (Supabase → Project Settings → API → clé « service_role »), puis redéployez.
+          {siteCheck.source === 'public' && ' En attendant, les séjours s’affichent, mais un bouton vers une adresse externe mène à la page S’inscrire, et les boutons et documents réservés aux adhérents ne s’ouvrent pas.'}
+        </div>
+      )}
 
       <table className="tbl">
         <thead>

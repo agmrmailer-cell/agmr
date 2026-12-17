@@ -70,18 +70,37 @@ export async function getExternalLinks(zone) {
 // Séjours & sorties : lus côté serveur avec la clé de service, car l'adresse du bouton et
 // les documents réservés ne sont pas lisibles publiquement (voir sejours_adherents_documents.sql).
 // Seule la partie publique est transmise à la page.
+// Si la clé de service manque ou est refusée, on se rabat sur les colonnes publiques pour que
+// les séjours restent affichés (le bouton « adresse » renvoie alors vers la page S'inscrire).
+const SEJOURS_PUBLIC_COLUMNS = 'id, titre, dates, transport, statut, description, img, created_at, image_url, type, cta_mode, cta_label, cta_members_only'
+const SEJOURS_BASE_COLUMNS = 'id, titre, dates, transport, statut, description, img, created_at'
+
+// Renvoie { data, source, errors } : source = 'service', 'public' ou null si tout a échoué
+export async function readSejours() {
+  const attempts = []
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    attempts.push(['clé de service', createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { fetch: (url, options = {}) => fetch(url, { ...options, cache: 'no-store' }) },
+    }), '*'])
+  } else {
+    console.error('getSejours : SUPABASE_SERVICE_ROLE_KEY absente — lecture des colonnes publiques seulement')
+  }
+  attempts.push(['colonnes publiques', supabase, SEJOURS_PUBLIC_COLUMNS])
+  attempts.push(['toutes les colonnes (ancienne base)', supabase, '*'])
+  attempts.push(['colonnes de base', supabase, SEJOURS_BASE_COLUMNS])
+  const errors = []
+  for (const [name, client, columns] of attempts) {
+    const { data, error } = await client.from('sejours').select(columns).order('created_at')
+    if (!error) return { data: data ?? [], source: name === 'clé de service' ? 'service' : 'public', errors }
+    errors.push(`${name} : ${error.message ?? error}`)
+    console.error(`getSejours (${name}) :`, error.message ?? error)
+  }
+  return { data: [], source: null, errors }
+}
+
 export async function getSejours() {
-  const client = process.env.SUPABASE_SERVICE_ROLE_KEY
-    ? createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
-        auth: { autoRefreshToken: false, persistSession: false },
-        global: { fetch: (url, options = {}) => fetch(url, { ...options, cache: 'no-store' }) },
-      })
-    : supabase
-  const { data, error } = await client
-    .from('sejours')
-    .select('*')
-    .order('created_at')
-  if (error) { console.error(error); return [] }
+  const { data } = await readSejours()
   return data.map(s => ({
     id: s.id,
     titre: s.titre,
