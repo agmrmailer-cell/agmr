@@ -139,10 +139,14 @@ export default function AdminSejoursSection() {
       {siteCheck && siteCheck.source !== 'service' && (
         <div className="notice notice-warn" role="alert" style={{ marginBottom: 20, padding: "14px 18px", borderRadius: "var(--r-md)", background: "#fff4e5", border: "1px solid #f0c68a", color: "#6b4a12", fontSize: "0.9rem", lineHeight: 1.5 }}>
           <strong>{siteCheck.source === null ? 'La page publique n’arrive pas à lire les séjours : elle n’en affiche aucun.' : 'La page publique lit les séjours en mode réduit.'}</strong><br/>
-          {siteCheck.serviceKeyConfigured
-            ? 'La clé SUPABASE_SERVICE_ROLE_KEY configurée sur Vercel est refusée par Supabase (clé d’un autre projet ou ancienne clé).'
-            : 'La variable SUPABASE_SERVICE_ROLE_KEY n’est pas configurée sur Vercel.'}
-          {' '}Dans Vercel → Settings → Environment Variables, ajoutez ou corrigez SUPABASE_SERVICE_ROLE_KEY (Supabase → Project Settings → API → clé « service_role »), puis redéployez.
+          {/permission denied/i.test(siteCheck.serviceError ?? '')
+            ? <>La clé serveur est correcte, mais elle n’a pas le droit de lire la table des séjours. Dans Supabase → SQL Editor, exécutez le fichier <code>supabase/droits_cle_service.sql</code>, puis rechargez cette page.</>
+            : <>
+                {siteCheck.serviceKeyConfigured
+                  ? 'La clé SUPABASE_SERVICE_ROLE_KEY configurée sur Vercel est refusée par Supabase (clé d’un autre projet ou ancienne clé).'
+                  : 'La variable SUPABASE_SERVICE_ROLE_KEY n’est pas configurée sur Vercel.'}
+                {' '}Dans Vercel → Settings → Environment Variables, ajoutez ou corrigez SUPABASE_SERVICE_ROLE_KEY (Supabase → Project Settings → API → clé « service_role »), puis redéployez.
+              </>}
           {siteCheck.source === 'public' && ' En attendant, les séjours s’affichent, mais un bouton vers une adresse externe mène à la page S’inscrire, et les boutons et documents réservés aux adhérents ne s’ouvrent pas.'}
         </div>
       )}

@@ -812,3 +812,14 @@ grant select (id, titre, dates, transport, statut, description, img, created_at,
 alter table public.gym_animateurs add column if not exists activite text not null default 'gym';
 alter table public.gym_animateurs drop constraint if exists gym_animateurs_activite_check;
 alter table public.gym_animateurs add constraint gym_animateurs_activite_check check (activite in ('gym', 'randonnee'));
+
+-- ── Droits de la clé serveur (service_role) — voir droits_cle_service.sql ──
+grant usage on schema public to service_role;
+grant all privileges on all tables    in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant execute        on all functions in schema public to service_role;
+
+-- Et pour les tables créées plus tard
+alter default privileges in schema public grant all on tables    to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+alter default privileges in schema public grant execute on functions to service_role;
